@@ -85,6 +85,8 @@ export interface PanelElements {
 export interface TooltipDeps {
   elements: TooltipElements;
   table: CardTable;
+  /** DuelSight CJK fork: alternate artwork → original card (data/art-originals.json). */
+  originals?: Readonly<Record<string, string>>;
   /** Load one picture (the fallback chain calls it per source). */
   load(url: string): Promise<Blob>;
   /** The pixel size of a loaded picture (rejects when it does not decode). */
@@ -429,7 +431,8 @@ export class TooltipController {
     const key = pictureKey(card);
     let entry = this.cache.get(key);
     if (!entry) {
-      entry = resolveCardImage(card, settings, this.health, this.deps.load);
+      const original = this.deps.originals && Object.hasOwn(this.deps.originals, card.id) ? this.deps.originals[card.id] : null;
+      entry = resolveCardImage({ ...card, original }, settings, this.health, this.deps.load);
       this.cache.set(key, entry);
       // A card that showed names only is tried again next time.
       void entry.then((r) => {

@@ -5,6 +5,9 @@
 //   {art}         the catalog entry's art path, each `/`-separated segment percent-encoded
 //   {file}        the last segment of {art}, percent-encoded
 //   {cardId}      the catalog card id, percent-encoded
+//   {originalId}  DuelSight CJK fork: the passcode of the original card of an alternate artwork
+//                 (data/art-originals.json, scripts/art-originals.mjs); unavailable for an
+//                 original card
 //   {printedId}   the number printed on the card (`printedId`, by the config's printedNumber
 //                 rule), percent-encoded; unavailable for a card whose id the rule does not match,
 //                 so a template that needs it is skipped
@@ -14,7 +17,7 @@
 
 import { CONFIG, type PrintedNumberRule } from "../config.js";
 
-export const PLACEHOLDERS = ["art", "file", "cardId", "printedId"] as const;
+export const PLACEHOLDERS = ["art", "file", "cardId", "printedId", "originalId"] as const;
 export type Placeholder = (typeof PLACEHOLDERS)[number];
 
 /** What a card offers the templates. */
@@ -24,6 +27,8 @@ export interface CardRef {
   art: string | null;
   /** The catalog's `printed` number, when the config's rule is "catalog". */
   printed?: string | null;
+  /** DuelSight CJK fork: the original card of an alternate artwork (data/art-originals.json). */
+  original?: string | null;
 }
 
 /** Percent-encode one value: everything but unreserved characters (A-Z a-z 0-9 - . _ ~). */
@@ -77,6 +82,10 @@ export function placeholderValues(card: CardRef): Partial<Record<Placeholder, st
   const values: Partial<Record<Placeholder, string>> = { cardId: encodeValue(card.id) };
   const printed = printedId(card.id, card.printed);
   if (printed !== null) values.printedId = encodeValue(printed);
+  if (typeof card.original === "string" && card.original !== card.id) {
+    const original = printedId(card.original);
+    if (original !== null) values.originalId = encodeValue(original);
+  }
   if (card.art) {
     values.art = encodePath(card.art);
     values.file = encodeValue(card.art.split("/").pop() ?? card.art);

@@ -1,3 +1,10 @@
+> **DuelSight CJK — 非官方修改版 / unofficial fork.** 這是 [DuelSight](https://github.com/ryangswe/duelsight) 的非官方修改版，
+> 在插件小視窗多了「Card picture」選單，可以把浮出來的卡圖換成**簡體中文**或**日文**卡圖
+> （來自玩家社群圖庫 cdn.233.momobako.com / ygocdb；找不到時自動顯示原版英文卡圖）。
+> 與 DuelSight 原作者及 Konami 無關。中文/日文卡圖是玩家社群製作的，不在本授權範圍內，僅供個人使用，請勿上架商店。
+> 修改內容見 [NOTICE](NOTICE)。安裝：`npm ci`、`node scripts/fetch-release.mjs --into ../duelsight-release`、
+> `npm run build -- --release <印出的 release 資料夾>`，然後在 `chrome://extensions` 開「開發人員模式」→「載入未封裝項目」選 `dist/`。
+
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # DuelSight
 

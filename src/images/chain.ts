@@ -17,6 +17,8 @@
 import { IMAGE_TIMEOUT_MS, SOURCE_FAILURE_LIMIT } from "../constants.js";
 import type { ImageSource, Settings } from "../settings/schema.js";
 import { type CardRef, expandTemplate } from "../settings/templates.js";
+// DuelSight CJK fork: a 404 from a language source is a card it does not have, not a failure.
+import { isArtLanguageSource } from "../shared/art-language.js";
 
 /** Decodes a body as an image; rejects when it is not one. In a page: `createImageBitmap`. */
 export type Decode = (blob: Blob) => Promise<void>;
@@ -27,7 +29,12 @@ export interface LoaderDeps {
   timeoutMs?: number;
 }
 
-export class ImageLoadError extends Error {}
+export class ImageLoadError extends Error {
+  /** The HTTP status of a non-2xx answer (DuelSight CJK fork); undefined for other failures. */
+  constructor(message: string, readonly status?: number) {
+    super(message);
+  }
+}
 
 /**
  * Load one picture: request, body and decode, all within the time limit. Resolves with the body
@@ -50,7 +57,7 @@ export async function loadImage(url: string, deps: LoaderDeps): Promise<Blob> {
     } catch (error) {
       throw new ImageLoadError(`network error (${String(error)})`);
     }
-    if (!response.ok) throw new ImageLoadError(`HTTP ${response.status}`);
+    if (!response.ok) throw new ImageLoadError(`HTTP ${response.status}`, response.status);
     const blob = await response.blob();
     try {
       await deps.decode(blob);
@@ -127,7 +134,10 @@ export async function resolveCardImage(
       attempts.push({ sourceId: source.id, url, failure: null });
       return { kind: "image", blob, sourceId: source.id, url, attempts };
     } catch (error) {
-      health.record(source, false);
+      // DuelSight CJK fork: the community host lacks a card (404): the next source shows it, and
+      // the host is not counted as failing, so a run of new cards does not turn it off.
+      const missing = error instanceof ImageLoadError && error.status === 404 && isArtLanguageSource(source);
+      if (!missing) health.record(source, false);
       attempts.push({ sourceId: source.id, url, failure: error instanceof Error ? error.message : String(error) });
     }
   }

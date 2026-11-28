@@ -61,7 +61,8 @@ describe("the config (duelsight.config.json)", () => {
     ["an extra key in videoSites", { videoSites: { youtube: true, twitch: true, vimeo: true } }, "videoSites:"],
     ["a cdnBase with a path", { cdnBase: "https://cdn.example.com/art" }, "cdnBase:"],
     ["a cdnBase that is not https", { cdnBase: "http://cdn.example.com" }, "cdnBase:"],
-    ["a cdnBase whose derived hosts were changed", { cdnBase: CONFIG.cdnBase, imageHosts: ["other.example.com"] }, "cdnBase:"],
+    // Fork (DuelSight CJK): this copy writes imageHosts itself, so the cdnBase is a fixed one.
+    ["a cdnBase whose derived hosts were changed", { cdnBase: "https://cdn.duelsight.com", imageHosts: ["other.example.com"] }, "cdnBase:"],
     ["an upper-case host", { imageHosts: ["CDN.example.com"] }, "imageHosts:"],
     ["an empty icons folder name", { icons: "" }, "icons:"],
   ])("refuses %s", (_label, patch, prefix) => {
@@ -84,7 +85,9 @@ describe("the config (duelsight.config.json)", () => {
     }
   });
 
-  it("derives imageHosts and settingsUrl from cdnBase, the one place the CDN host is written", () => {
+  // Fork (DuelSight CJK): only a config that writes a cdnBase is checked here; this copy writes
+  // imageHosts and settingsUrl itself (two image hosts), which configProblems accepts.
+  it.runIf(typeof CONFIG.cdnBase === "string")("derives imageHosts and settingsUrl from cdnBase, the one place the CDN host is written", () => {
     const { imageHosts: _h, settingsUrl: _s, ...written } = CONFIG as unknown as Record<string, unknown>;
     const derived = withCdnBase(written);
     expect(derived.imageHosts).toEqual([new URL(CONFIG.cdnBase!).hostname]);

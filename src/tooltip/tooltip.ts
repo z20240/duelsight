@@ -14,6 +14,8 @@ import { forgetDetails, loadDetails, sha256Hex } from "../details/cache.js";
 import { DETAILS_KEY, readDetailsOn } from "../shared/details-pref.js";
 import { CARD_LANGUAGE_KEY, parseCardLanguage, readCardLanguage } from "../shared/card-language.js";
 import { DetailsSync } from "./details-sync.js";
+// DuelSight CJK fork: the popup's Card picture language (Simplified Chinese / Japanese pictures).
+import { ART_LANGUAGE_KEY, parseArtLanguage, readArtLanguage, withArtLanguage } from "../shared/art-language.js";
 import { fitPanelText, measurePanel } from "./panel-dom.js";
 import { SETTINGS_URL } from "../constants.js";
 import type { CardTable } from "./card-data.js";
@@ -49,7 +51,7 @@ void (async () => {
   const parentOrigin = location.ancestorOrigins?.[0] ?? null;
   const factsChannel = new BroadcastChannel(FACTS_CHANNEL);
   const settingsCore = createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local);
-  const [cards, effective] = await Promise.all([fetchJson("data/cards.json"), settingsCore.read()]);
+  const [cards, effective, originals] = await Promise.all([fetchJson("data/cards.json"), settingsCore.read(), fetchJson("data/art-originals.json").catch(() => null)]);
   const controller = new TooltipController({
     elements: {
       root: $("card"),
@@ -60,6 +62,7 @@ void (async () => {
       panel: { root: $("panel"), name: $("panel-name"), alt: $("panel-alt"), type: $("panel-type"), stats: $("panel-stats"), power: $("panel-power"), text: $("panel-text") },
     },
     table: (cards ?? {}) as CardTable,
+    originals: (originals ?? {}) as Record<string, string>,
     load: (url) => loadImage(url, { fetch: (...args) => fetch(...args), decode }),
     imageSize: async (blob) => {
       const bitmap = await createImageBitmap(blob);
@@ -85,7 +88,8 @@ void (async () => {
         }
       : {}),
   });
-  controller.setSettings(effective.settings);
+  let artLanguage = await readArtLanguage(chrome.storage.local).catch(() => "en" as const);
+  controller.setSettings(withArtLanguage(effective.settings, artLanguage));
   // Facts of a remote release's cards come from a compute frame over this channel, never through
   // the page (the page can post `card` messages to this frame, not here).
   factsChannel.onmessage = (event: MessageEvent) => {
@@ -118,7 +122,7 @@ void (async () => {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && LAST_GOOD_KEY in changes) {
       void settingsCore.read().then((e) => {
-        controller.setSettings(e.settings);
+        controller.setSettings(withArtLanguage(e.settings, artLanguage));
         settingsNow = e.settings;
         syncDetails(settingsNow);
       });
@@ -126,6 +130,10 @@ void (async () => {
     if (area === "local" && DETAILS_KEY in changes) {
       details.detailsOn = changes[DETAILS_KEY]?.newValue !== false;
       syncDetails(settingsNow);
+    }
+    if (area === "local" && ART_LANGUAGE_KEY in changes) {
+      artLanguage = parseArtLanguage(changes[ART_LANGUAGE_KEY]?.newValue);
+      controller.setSettings(withArtLanguage(settingsNow, artLanguage));
     }
     if (area === "local" && CARD_LANGUAGE_KEY in changes) {
       details.cardLanguage = parseCardLanguage(changes[CARD_LANGUAGE_KEY]?.newValue);

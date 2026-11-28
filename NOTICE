@@ -1,3 +1,23 @@
+DuelSight CJK (unofficial fork)
+Modifications copyright 2026 the DuelSight CJK fork contributors
+
+This is an unofficial modified copy of DuelSight (https://github.com/ryangswe/duelsight). It is
+not made, endorsed or supported by the DuelSight authors or by Konami. Changes from DuelSight
+(each changed file says so where it changes):
+  - a "Card picture" menu in the popup (English, Simplified Chinese, Japanese): src/shared/art-language.ts,
+    src/popup/art-language-control.ts, static/popup.html, src/popup/view.ts;
+  - the Simplified Chinese and Japanese card pictures are requested from cdn.233.momobako.com, the
+    picture host of the ygocdb / MyCard (YGOPro) community, by passcode, before DuelSight's own
+    pictures: src/tooltip/tooltip.ts, src/compute/compute.ts, src/images/chain.ts,
+    src/compute/prefetch.ts, src/settings/templates.ts, src/tooltip/controller.ts;
+  - alternate artworks use their original card's picture on that host: scripts/art-originals.mjs,
+    scripts/build.mjs;
+  - duelsight.config.json (its own name, extension key and image hosts) and the tests.
+Those pictures are community-made card renders, not part of this repository or its package, and
+are not covered by the Apache License: Yu-Gi-Oh! card names, texts and art belong to Konami.
+
+==============================================================================
+
 DuelSight
 Copyright 2026 The DuelSight authors
 

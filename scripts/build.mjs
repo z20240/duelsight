@@ -37,6 +37,8 @@ import { CONFIG_PATH, ICON_SIZES, loadForkConfig } from "./fork-config.mjs";
 import { LEGAL_FILES, releaseLegalProblem } from "./release-legal.mjs";
 import { describeOversized, oversizedTextFiles, TEXT_FILE_LIMIT } from "./package-size.mjs";
 import { realmCheck } from "./realm.mjs";
+// DuelSight CJK fork: alternate artwork → original card, for the language pictures.
+import { artOriginals } from "./art-originals.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const { values } = parseArgs({
@@ -190,6 +192,7 @@ for (const path of pinned) {
 const catalog = JSON.parse(readFileSync(join(releaseDir, release.catalog.path), "utf-8"));
 const table = buildCardTable(catalog, { printed: config.printedNumber === "catalog" });
 writeFileSync(join(out, "data", "cards.json"), JSON.stringify(table));
+writeFileSync(join(out, "data", "art-originals.json"), JSON.stringify(artOriginals(catalog)));
 
 // ------------------------------------------------------------------ 5. manifest and notices
 mkdirSync(join(out, "icons"), { recursive: true });

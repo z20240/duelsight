@@ -37,6 +37,8 @@ import type { FrameAnalysis } from "../../vendor/cardvision-browser/cardvision.j
 import { IMAGE_TIMEOUT_MS, SOURCE_FAILURE_LIMIT } from "../constants.js";
 import type { ImageSource, Settings } from "../settings/schema.js";
 import { type CardRef, expandTemplate } from "../settings/templates.js";
+// DuelSight CJK fork: a 404 from a language source is a card it does not have, not a failure.
+import { isArtLanguageSource } from "../shared/art-language.js";
 
 /** Addresses fetched ahead per compute frame, at most (the tooltip keeps 60 pictures). */
 export const PREFETCH_LIMIT = 60;
@@ -160,6 +162,7 @@ export function createPrefetcher(deps: PrefetchDeps): Prefetcher {
     // its result does not count either.
     const fetchedIn = generation;
     let ok = false;
+    let missing = false;
     try {
       settings ??= deps.settings().catch(() => null);
       const [effective, card] = await Promise.all([settings, deps.card(id)]);
@@ -175,11 +178,13 @@ export function createPrefetcher(deps: PrefetchDeps): Prefetcher {
       if (response.ok) {
         await response.arrayBuffer();
         ok = true;
+      } else if (response.status === 404 && isArtLanguageSource(target.source)) {
+        missing = true;
       }
     } catch {
       // Dropped: the tooltip fetches it itself.
     } finally {
-      if (target !== null && fetchedIn === generation) health.record(target.source, ok, analysis);
+      if (target !== null && fetchedIn === generation && !missing) health.record(target.source, ok, analysis);
     }
   };
 

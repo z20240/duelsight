@@ -27,6 +27,8 @@ import type { LAST_GOOD_KEY as HOST_LAST_GOOD_KEY } from "../../vendor/cardvisio
 import { createFactsChannel } from "./frame.js";
 import { buildLoadRequest } from "./load-request.js";
 import { createPrefetcher } from "./prefetch.js";
+// DuelSight CJK fork: pictures fetched ahead follow the popup's Card picture language.
+import { ART_LANGUAGE_KEY, readArtLanguage, withArtLanguage } from "../shared/art-language.js";
 import type { CardRef } from "../settings/templates.js";
 import type { CardTable } from "../tooltip/card-data.js";
 
@@ -79,8 +81,13 @@ void (async () => {
   // read when first needed).
   let releaseTable: () => CardTable | null = () => null;
   let bundledTable: Promise<CardTable> | null = null;
+  let originals: Promise<Record<string, string>> | null = null;
   const prefetcher = createPrefetcher({
-    settings: async () => (await createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local).read()).settings,
+    settings: async () =>
+      withArtLanguage(
+        (await createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local).read()).settings,
+        await readArtLanguage(chrome.storage.local).catch(() => "en" as const),
+      ),
     card: async (id): Promise<CardRef | null> => {
       const table =
         releaseTable() ??
@@ -89,13 +96,16 @@ void (async () => {
           .catch((): CardTable => ({}))));
       if (!Object.hasOwn(table, id)) return null;
       const row = table[id]!;
-      return { id, art: row[2], ...(row.length > 3 ? { printed: row[3] ?? null } : {}) };
+      const map = await (originals ??= fetch(chrome.runtime.getURL("data/art-originals.json"))
+        .then((r): Promise<Record<string, string>> | Record<string, string> => (r.ok ? (r.json() as Promise<Record<string, string>>) : {}))
+        .catch((): Record<string, string> => ({})));
+      return { id, art: row[2], ...(row.length > 3 ? { printed: row[3] ?? null } : {}), ...(Object.hasOwn(map, id) ? { original: map[id] } : {}) };
     },
     fetch: (url, init) => fetch(url, init),
   });
   // The settings file changed (names only, or another picture address): the prefetch follows it.
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && LAST_GOOD_KEY in changes) prefetcher.settingsChanged();
+    if (area === "local" && (LAST_GOOD_KEY in changes || ART_LANGUAGE_KEY in changes)) prefetcher.settingsChanged();
   });
 
   const host = await startHostCompute({

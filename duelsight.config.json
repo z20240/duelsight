@@ -1,19 +1,28 @@
 {
-  "$comment": "Everything a fork changes to make this extension its own. Read docs/make-it-yours.md. The build validates this file (scripts/fork-config.mjs). cdnBase is the one place the CDN and settings host is written: imageHosts and settingsUrl follow from it.",
-  "name": "DuelSight",
-  "shortName": "DuelSight",
-  "description": "Unofficial fan project, not affiliated with or endorsed by Konami. Hover a Yu-Gi-Oh! card in a YouTube or Twitch video to see it.",
+  "$comment": "Everything a fork changes to make this extension its own. Read docs/make-it-yours.md. The build validates this file (scripts/fork-config.mjs). cdnBase is the one place the CDN and settings host is written: imageHosts and settingsUrl follow from it. This copy is the unofficial DuelSight CJK fork: it writes imageHosts and settingsUrl itself (no cdnBase) so that it may also request Simplified Chinese and Japanese card pictures from cdn.233.momobako.com (src/shared/art-language.ts).",
+  "name": "DuelSight CJK (unofficial fork)",
+  "shortName": "DuelSightCJK",
+  "description": "Unofficial DuelSight fork with Chinese/Japanese card pictures, not affiliated with or endorsed by Konami. Hover a Yu-Gi-Oh! card.",
   "icons": "icons",
-  "videoSites": { "youtube": true, "twitch": true },
-  "cdnBase": "https://cdn.duelsight.com",
+  "videoSites": {
+    "youtube": true,
+    "twitch": true
+  },
+  "imageHosts": [
+    "cdn.duelsight.com",
+    "cdn.233.momobako.com"
+  ],
+  "settingsUrl": "https://cdn.duelsight.com/config.json",
   "outlineColor": "#3b2a78",
   "outlineGlowColor": "rgba(139, 109, 230, 0.6)",
-  "printedNumber": { "regex": "^(\\d{1,8})$" },
-  "updateUrlPrefix": "https://github.com/ryangswe/duelsight/releases",
-  "projectUrl": "https://github.com/ryangswe/duelsight",
+  "printedNumber": {
+    "regex": "^(\\d{1,8})$"
+  },
+  "updateUrlPrefix": null,
+  "projectUrl": "https://github.com/z20240/duelsight",
   "modelUrl": null,
   "runtimeUrl": "https://github.com/ryangswe/riftsight-vision",
-  "maintainerContactUrl": "https://github.com/ryangswe/duelsight/issues",
-  "packageName": "duelsight",
-  "firefoxAddonId": "duelsight@duelsight.com"
+  "maintainerContactUrl": "https://github.com/z20240/duelsight/issues",
+  "packageName": "duelsight-cjk",
+  "firefoxAddonId": "duelsight-cjk@z20240.github.io"
 }
