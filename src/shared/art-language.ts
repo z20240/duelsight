@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// DuelSight CJK fork (not in upstream DuelSight): the popup's "Card picture" menu, which language
-// the card pictures are in. "en" (the default) is upstream's behavior: the pictures the settings
-// file names. "zh" (Simplified Chinese) and "ja" (Japanese) put a community picture host in front
-// of those sources, asked by passcode ({printedId}); a card it does not have, or a card with no
-// passcode (a token), shows the settings file's English picture instead (images/chain.ts).
+// DuelSight CJK fork (not in upstream DuelSight): which language the card pictures are in. It
+// follows the popup's card language (shared/card-language.ts) as it is in effect (on Automatic,
+// the browser's): Simplified Chinese ("zh") and Japanese ("ja") put a community picture host in
+// front of the settings file's sources, asked by passcode ({printedId}); every other language
+// keeps upstream's pictures ("en"). A card the host does not have, or a card with no passcode (a
+// token), shows the settings file's English picture instead (images/chain.ts).
 //
 // The host is cdn.233.momobako.com, the picture CDN of the ygocdb / MyCard (YGOPro) community.
 // Its pictures are community-made card renders, not Konami's scans, and are not covered by this
@@ -13,16 +14,14 @@
 // to the next source without counting against the host (images/chain.ts, compute/prefetch.ts), so
 // a run of new cards does not turn the language off for the session.
 
-import type { ImageSource, Settings } from "../settings/schema.js";
-import type { KeyValueStorage } from "../settings/store.js";
+import { detailsLanguage } from "../details/language.js";
+import type { DetailsSource, ImageSource, Settings } from "../settings/schema.js";
+import { AUTOMATIC } from "./card-language.js";
 
-export const ART_LANGUAGE_KEY = "artLanguage";
+export type ArtLanguage = "en" | "zh" | "ja";
 
-export const ART_LANGUAGES = ["en", "zh", "ja"] as const;
-export type ArtLanguage = (typeof ART_LANGUAGES)[number];
-
-/** Each choice named in its own language, for the menu. */
-export const ART_LANGUAGE_NAMES: Readonly<Record<ArtLanguage, string>> = { en: "English", zh: "简体中文", ja: "日本語" };
+/** Stands for a details file in `artLanguageFor`: only whether a language has one is looked at. */
+const ANY_FILE: DetailsSource = { path: "", sha256: "" };
 
 /** The picture source of each language other than English. */
 export const ART_SOURCES: Readonly<Record<Exclude<ArtLanguage, "en">, ImageSource>> = {
@@ -44,14 +43,13 @@ export function isArtLanguageSource(source: Pick<ImageSource, "id" | "template">
   return OWN.some((s) => s.id === source.id && s.template === source.template);
 }
 
-/** A stored value as a choice: "zh" or "ja", else English. */
-export function parseArtLanguage(value: unknown): ArtLanguage {
-  return value === "zh" || value === "ja" ? value : "en";
-}
-
-/** The stored choice (English when nothing usable is stored). */
-export async function readArtLanguage(storage: Pick<KeyValueStorage, "get">): Promise<ArtLanguage> {
-  return parseArtLanguage((await storage.get(ART_LANGUAGE_KEY))[ART_LANGUAGE_KEY]);
+/** The pictures' language for the card language in effect: the popup's choice, or on Automatic
+ *  the browser's languages (details/language.ts). Chinese and Japanese pictures do not wait for the
+ *  details files: they count as offered even when the index could not be read. */
+export function artLanguageFor(settings: Pick<Settings, "localDetails">, languages: readonly string[], choice: string = AUTOMATIC): ArtLanguage {
+  const offered = { ...settings.localDetails, zh: ANY_FILE, ja: ANY_FILE };
+  const lang = detailsLanguage({ localDetails: offered }, languages, choice);
+  return lang === "zh" || lang === "ja" ? lang : "en";
 }
 
 /** The settings with the language's sources first (the card's own picture, then its original

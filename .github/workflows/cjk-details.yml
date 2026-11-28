@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+# DuelSight CJK fork (not in upstream DuelSight): every day, build the Simplified Chinese and
+# Japanese card details files from ygocdb and MyCard (scripts/cjk-publish.mjs) and publish them on
+# this repository's GitHub Pages, where the extension reads cjk/index.json
+# (src/shared/cjk-details.ts). A run that fails (a source down, or a language below 90 % of the
+# cards) publishes nothing: the site keeps the last good files.
+name: CJK card details
+
+on:
+  schedule:
+    - cron: "17 20 * * *" # every day, 04:17 in Taipei
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/cjk-details.mjs"
+      - "scripts/cjk-publish.mjs"
+      - "scripts/art-originals.mjs"
+      - ".github/workflows/cjk-details.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cjk-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'z20240/duelsight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build the files from today's sources
+        run: node scripts/cjk-publish.mjs --out "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

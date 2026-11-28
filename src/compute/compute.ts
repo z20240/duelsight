@@ -27,8 +27,10 @@ import type { LAST_GOOD_KEY as HOST_LAST_GOOD_KEY } from "../../vendor/cardvisio
 import { createFactsChannel } from "./frame.js";
 import { buildLoadRequest } from "./load-request.js";
 import { createPrefetcher } from "./prefetch.js";
-// DuelSight CJK fork: pictures fetched ahead follow the popup's Card picture language.
-import { ART_LANGUAGE_KEY, readArtLanguage, withArtLanguage } from "../shared/art-language.js";
+// DuelSight CJK fork: pictures fetched ahead follow the card language in effect.
+import { artLanguageFor, withArtLanguage } from "../shared/art-language.js";
+import { CARD_LANGUAGE_KEY, readCardLanguage } from "../shared/card-language.js";
+import { CJK_INDEX_KEY, readEffectiveSettings } from "../shared/cjk-details.js";
 import type { CardRef } from "../settings/templates.js";
 import type { CardTable } from "../tooltip/card-data.js";
 
@@ -83,11 +85,11 @@ void (async () => {
   let bundledTable: Promise<CardTable> | null = null;
   let originals: Promise<Record<string, string>> | null = null;
   const prefetcher = createPrefetcher({
-    settings: async () =>
-      withArtLanguage(
-        (await createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local).read()).settings,
-        await readArtLanguage(chrome.storage.local).catch(() => "en" as const),
-      ),
+    settings: async () => {
+      const settings = await readEffectiveSettings(chrome.storage.local);
+      const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+      return withArtLanguage(settings, artLanguageFor(settings, languages, await readCardLanguage(chrome.storage.local).catch(() => "auto")));
+    },
     card: async (id): Promise<CardRef | null> => {
       const table =
         releaseTable() ??
@@ -105,7 +107,7 @@ void (async () => {
   });
   // The settings file changed (names only, or another picture address): the prefetch follows it.
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && (LAST_GOOD_KEY in changes || ART_LANGUAGE_KEY in changes)) prefetcher.settingsChanged();
+    if (area === "local" && (LAST_GOOD_KEY in changes || CARD_LANGUAGE_KEY in changes || CJK_INDEX_KEY in changes)) prefetcher.settingsChanged();
   });
 
   const host = await startHostCompute({

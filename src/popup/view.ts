@@ -19,9 +19,8 @@ import { initDetailsSwitch } from "./details-control.js";
 import { initStoredSwitch } from "./switch-control.js";
 import { CARD_LANGUAGE_KEY } from "../shared/card-language.js";
 import { initCardLanguage } from "./card-language-control.js";
-// DuelSight CJK fork: the Card picture menu (Simplified Chinese / Japanese pictures).
-import { ART_LANGUAGE_KEY } from "../shared/art-language.js";
-import { initArtLanguage } from "./art-language-control.js";
+// DuelSight CJK fork: the Chinese and Japanese details index offers two more card languages.
+import { CJK_INDEX_KEY } from "../shared/cjk-details.js";
 
 interface Area {
   get(keys: string | string[] | null): Promise<Record<string, unknown>>;
@@ -56,7 +55,6 @@ export function initPopup(env: PopupEnv): { renderUpdate(): Promise<void>; rende
   const toggle = $<HTMLButtonElement>("enabled");
   const cardSize = initCardSize(env.doc, env.local);
   const language = initCardLanguage(env.doc, env.local, env.languages ?? (() => []));
-  const artLanguage = env.doc.getElementById("art-language") ? initArtLanguage(env.doc, env.local) : null;
   // The card language only matters while card hovers and card details are both on. Each is
   // unknown (null) until read, so the menu is drawn once, in its final state.
   let hoversOn: boolean | null = null;
@@ -76,7 +74,6 @@ export function initPopup(env: PopupEnv): { renderUpdate(): Promise<void>; rende
     details.setActive(on);
     keepCard.setActive(on);
     cardSize.setActive(on);
-    artLanguage?.setActive(on);
     hoversOn = on;
     showLanguage();
     panel?.toggleAttribute("data-hovers-off", !on);
@@ -135,10 +132,9 @@ export function initPopup(env: PopupEnv): { renderUpdate(): Promise<void>; rende
     if (area !== "local") return;
     if (LAST_GOOD_KEY in changes || DISMISSED_UPDATE_KEY in changes) void renderUpdate();
     // A new settings file can offer other languages.
-    if (LAST_GOOD_KEY in changes || CARD_LANGUAGE_KEY in changes) void language.render();
+    if (LAST_GOOD_KEY in changes || CARD_LANGUAGE_KEY in changes || CJK_INDEX_KEY in changes) void language.render();
     if (ENABLED_KEY in changes) void renderSwitch();
     if (CARD_SIZE_KEY in changes) void cardSize.render();
-    if (ART_LANGUAGE_KEY in changes) void artLanguage?.render();
     if (DETAILS_KEY in changes) void details.render();
     if (KEEP_CARD_KEY in changes) void keepCard.render();
   });

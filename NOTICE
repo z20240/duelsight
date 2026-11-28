@@ -4,8 +4,14 @@ Modifications copyright 2026 the DuelSight CJK fork contributors
 This is an unofficial modified copy of DuelSight (https://github.com/ryangswe/duelsight). It is
 not made, endorsed or supported by the DuelSight authors or by Konami. Changes from DuelSight
 (each changed file says so where it changes):
-  - a "Card picture" menu in the popup (English, Simplified Chinese, Japanese): src/shared/art-language.ts,
-    src/popup/art-language-control.ts, static/popup.html, src/popup/view.ts;
+  - the popup's card language menu also offers Simplified Chinese and Japanese, which change both
+    the card details and the card pictures: src/shared/art-language.ts, src/shared/cjk-details.ts,
+    src/popup/card-language-control.ts, src/popup/view.ts, static/popup.html, src/settings/schema.ts,
+    src/background/index.ts;
+  - the Chinese and Japanese card details files are built every day by a GitHub Actions workflow
+    of this fork from ygocdb (https://ygocdb.com) and MyCard's ygopro-database
+    (https://github.com/mycard/ygopro-database) and published on its GitHub Pages:
+    scripts/cjk-details.mjs, scripts/cjk-publish.mjs, .github/workflows/cjk-details.yml;
   - the Simplified Chinese and Japanese card pictures are requested from cdn.233.momobako.com, the
     picture host of the ygocdb / MyCard (YGOPro) community, by passcode, before DuelSight's own
     pictures: src/tooltip/tooltip.ts, src/compute/compute.ts, src/images/chain.ts,
@@ -13,8 +19,8 @@ not made, endorsed or supported by the DuelSight authors or by Konami. Changes f
   - alternate artworks use their original card's picture on that host: scripts/art-originals.mjs,
     scripts/build.mjs;
   - duelsight.config.json (its own name, extension key and image hosts) and the tests.
-Those pictures are community-made card renders, not part of this repository or its package, and
-are not covered by the Apache License: Yu-Gi-Oh! card names, texts and art belong to Konami.
+Those pictures (community-made card renders) and the card names and texts in those files are not
+part of this repository or its package, and are not covered by the Apache License: Yu-Gi-Oh! card names, texts and art belong to Konami.
 
 ==============================================================================
 

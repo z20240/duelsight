@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // SPDX-License-Identifier: Apache-2.0
-// DuelSight CJK fork: the popup's "Card picture" menu and the Simplified Chinese / Japanese
-// picture sources it puts in front of the settings file's own (src/shared/art-language.ts).
-import { beforeEach, describe, expect, it } from "vitest";
+// DuelSight CJK fork: the Simplified Chinese / Japanese picture sources the card language puts in
+// front of the settings file's own (src/shared/art-language.ts).
+import { describe, expect, it } from "vitest";
 
 import { SOURCE_FAILURE_LIMIT } from "../src/constants.js";
 import { resolveCardImage, SourceHealth, ImageLoadError, loadImage } from "../src/images/chain.js";
@@ -10,8 +10,7 @@ import { createPrefetcher, type PrefetchDeps } from "../src/compute/prefetch.js"
 import type { Settings } from "../src/settings/schema.js";
 import { validateSettings } from "../src/settings/schema.js";
 import { expandTemplate } from "../src/settings/templates.js";
-import { ART_LANGUAGE_KEY, ART_ORIGINAL_SOURCES, ART_SOURCES, parseArtLanguage, readArtLanguage, withArtLanguage } from "../src/shared/art-language.js";
-import { initArtLanguage } from "../src/popup/art-language-control.js";
+import { ART_ORIGINAL_SOURCES, ART_SOURCES, artLanguageFor, withArtLanguage } from "../src/shared/art-language.js";
 import { IMAGE_HOSTS } from "../src/constants.js";
 import { memoryStorage } from "./helpers/memory-storage.js";
 
@@ -30,14 +29,20 @@ const settings = (over: Partial<Settings> = {}): Settings => ({
 
 const BLUE_EYES = { id: "89631139", art: "89631139.jpg" };
 
-describe("the stored choice", () => {
-  it("is English unless it is zh or ja", async () => {
-    expect(ART_LANGUAGE_KEY).toBe("artLanguage");
-    for (const v of [undefined, null, "", "fr", "ZH", 1, {}]) expect(parseArtLanguage(v)).toBe("en");
-    expect(parseArtLanguage("zh")).toBe("zh");
-    expect(parseArtLanguage("ja")).toBe("ja");
-    expect(await readArtLanguage(memoryStorage({ artLanguage: "ja" }))).toBe("ja");
-    expect(await readArtLanguage(memoryStorage())).toBe("en");
+describe("the pictures' language", () => {
+  const offered = { localDetails: {} };
+  it("is the card language when it is Chinese or Japanese, else English", () => {
+    expect(artLanguageFor(offered, ["en-US"], "zh")).toBe("zh");
+    expect(artLanguageFor(offered, ["en-US"], "ja")).toBe("ja");
+    expect(artLanguageFor(offered, ["zh-TW"], "en")).toBe("en");
+    expect(artLanguageFor({ localDetails: { fr: { path: "x.json", sha256: "0".repeat(64) } } }, ["en-US"], "fr")).toBe("en");
+  });
+
+  it("on Automatic follows the browser, even before the details index is read", () => {
+    expect(artLanguageFor(offered, ["zh-TW", "en"])).toBe("zh");
+    expect(artLanguageFor(offered, ["ja-JP"], "auto")).toBe("ja");
+    expect(artLanguageFor(offered, ["en-US", "zh-TW"])).toBe("en");
+    expect(artLanguageFor(offered, ["ko", "fr"])).toBe("en");
   });
 });
 
@@ -174,81 +179,6 @@ describe("pictures fetched ahead", () => {
     await new Promise((r) => setTimeout(r, 0));
     for (let k = 0; k < 20; k++) await Promise.resolve();
     expect(fetched.at(-1)).toBe("https://cdn.233.momobako.com/ygopro/pics/99.jpg");
-  });
-});
-
-describe("the popup's Card picture menu", () => {
-  beforeEach(() => {
-    document.body.innerHTML = `<div class="picker"><select id="art-language" aria-busy="true" disabled></select></div>`;
-  });
-  const menu = () => document.getElementById("art-language") as HTMLSelectElement;
-  const settle = () => new Promise((r) => setTimeout(r, 0));
-
-  it("offers English, Simplified Chinese and Japanese, each named in its own language", async () => {
-    const control = initArtLanguage(document, memoryStorage());
-    control.setActive(true);
-    await settle();
-    expect([...menu().options].map((o) => [o.value, o.textContent])).toEqual([
-      ["en", "English"],
-      ["zh", "简体中文"],
-      ["ja", "日本語"],
-    ]);
-    expect(menu().value).toBe("en");
-    expect(menu().disabled).toBe(false);
-  });
-
-  it("shows the stored choice and stores a new one", async () => {
-    const local = memoryStorage({ artLanguage: "ja" });
-    const control = initArtLanguage(document, local);
-    control.setActive(true);
-    await settle();
-    expect(menu().value).toBe("ja");
-    menu().value = "zh";
-    menu().dispatchEvent(new Event("change"));
-    await settle();
-    expect(local.data.artLanguage).toBe("zh");
-  });
-
-  it("is grayed out and cannot be changed while card hovers are off", async () => {
-    const local = memoryStorage();
-    const control = initArtLanguage(document, local);
-    control.setActive(false);
-    await settle();
-    expect(menu().disabled).toBe(true);
-    menu().value = "zh";
-    menu().dispatchEvent(new Event("change"));
-    await settle();
-    expect(local.data.artLanguage).toBeUndefined();
-  });
-});
-
-describe("the popup with the Card picture menu", () => {
-  it("grays it out with the master switch and follows a stored change", async () => {
-    const { initPopup } = await import("../src/popup/view.js");
-    document.body.innerHTML = `<main class="panel"><span id="name"></span><button id="enabled" role="switch" aria-checked="false" aria-busy="true" disabled></button>
-<button id="details" role="switch" aria-checked="false" aria-busy="true" disabled></button>
-<button id="keep-card" role="switch" aria-checked="false" aria-busy="true" disabled></button>
-<div class="picker"><select id="card-language" aria-busy="true" disabled></select></div>
-<div class="picker"><select id="art-language" aria-busy="true" disabled></select></div>
-<input id="card-size" type="range" disabled><output id="card-size-value"></output>
-<p id="update" hidden><a id="update-link"></a><button id="update-dismiss"></button></p>
-<a id="project"></a><a id="runtime"></a></main>`;
-    const local = memoryStorage({ enabled: false, artLanguage: "zh" });
-    const listeners: Array<(c: Record<string, unknown>, a: string) => void> = [];
-    initPopup({ doc: document, local, onChanged: { addListener: (l) => void listeners.push(l) }, version: "0.1.0" });
-    const settle = () => new Promise((r) => setTimeout(r, 0));
-    await settle();
-    await settle();
-    const menu = document.getElementById("art-language") as HTMLSelectElement;
-    expect(menu.value).toBe("zh");
-    expect(menu.disabled).toBe(true);
-    (document.getElementById("enabled") as HTMLButtonElement).click();
-    await settle();
-    expect(menu.disabled).toBe(false);
-    await local.set({ artLanguage: "ja" });
-    listeners.forEach((l) => l({ artLanguage: { newValue: "ja" } }, "local"));
-    await settle();
-    expect(menu.value).toBe("ja");
   });
 });
 

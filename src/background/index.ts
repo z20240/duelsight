@@ -8,10 +8,15 @@
 import { createSettingsCore } from "../../vendor/cardvision-browser/host-settings.js";
 import { SETTINGS_SCHEMA } from "../settings/store.js";
 import { removeRetired } from "../shared/retired.js";
+// DuelSight CJK fork: the Chinese and Japanese card details index (shared/cjk-details.ts).
+import { refreshCjkIndex } from "../shared/cjk-details.js";
 
 const settings = createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local);
 const refresh = (force: boolean): Promise<unknown> =>
-  settings.refresh({ fetch: (...args) => fetch(...args), now: () => Date.now(), force }).catch(() => undefined);
+  Promise.all([
+    settings.refresh({ fetch: (...args) => fetch(...args), now: () => Date.now(), force }).catch(() => undefined),
+    refreshCjkIndex({ fetch: (...args) => fetch(...args), storage: chrome.storage.local, now: () => Date.now(), force }),
+  ]);
 
 chrome.runtime.onInstalled.addListener(() => {
   void removeRetired(chrome.storage.local as never).catch(() => undefined);

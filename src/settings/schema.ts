@@ -35,6 +35,9 @@ export interface UpdateNotice {
 export interface DetailsSource {
   path: string;
   sha256: string;
+  /** DuelSight CJK fork: the file's absolute address, for a file not on the settings file's host
+   *  (src/shared/cjk-details.ts). Never set from the settings file itself. */
+  url?: string;
 }
 
 export interface Settings {
@@ -157,6 +160,8 @@ function localDetailsFields(raw: Record<string, unknown>, problems: string[]): R
 /** The details file's address: its path on the settings file's own host. Null without a settings
  *  address (a build that never fetches), or when it would leave that host. */
 export function detailsUrl(details: DetailsSource, settingsUrl: string | null): string | null {
+  // DuelSight CJK fork: the Chinese and Japanese files carry their own address.
+  if (typeof details.url === "string") return details.url;
   if (settingsUrl === null) return null;
   const base = new URL(settingsUrl);
   const url = new URL(details.path, base);

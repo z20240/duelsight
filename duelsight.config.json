@@ -1,5 +1,5 @@
 {
-  "$comment": "Everything a fork changes to make this extension its own. Read docs/make-it-yours.md. The build validates this file (scripts/fork-config.mjs). cdnBase is the one place the CDN and settings host is written: imageHosts and settingsUrl follow from it. This copy is the unofficial DuelSight CJK fork: it writes imageHosts and settingsUrl itself (no cdnBase) so that it may also request Simplified Chinese and Japanese card pictures from cdn.233.momobako.com (src/shared/art-language.ts).",
+  "$comment": "Everything a fork changes to make this extension its own. Read docs/make-it-yours.md. The build validates this file (scripts/fork-config.mjs). cdnBase is the one place the CDN and settings host is written: imageHosts and settingsUrl follow from it. This copy is the unofficial DuelSight CJK fork: it writes imageHosts and settingsUrl itself (no cdnBase) so that it may also request Simplified Chinese and Japanese card pictures from cdn.233.momobako.com (src/shared/art-language.ts), and the Chinese and Japanese card details from this fork's GitHub Pages, z20240.github.io (src/shared/cjk-details.ts).",
   "name": "DuelSight CJK (unofficial fork)",
   "shortName": "DuelSightCJK",
   "description": "Unofficial DuelSight fork with Chinese/Japanese card pictures, not affiliated with or endorsed by Konami. Hover a Yu-Gi-Oh! card.",
@@ -10,7 +10,8 @@
   },
   "imageHosts": [
     "cdn.duelsight.com",
-    "cdn.233.momobako.com"
+    "cdn.233.momobako.com",
+    "z20240.github.io"
   ],
   "settingsUrl": "https://cdn.duelsight.com/config.json",
   "outlineColor": "#3b2a78",

@@ -14,8 +14,10 @@ import { forgetDetails, loadDetails, sha256Hex } from "../details/cache.js";
 import { DETAILS_KEY, readDetailsOn } from "../shared/details-pref.js";
 import { CARD_LANGUAGE_KEY, parseCardLanguage, readCardLanguage } from "../shared/card-language.js";
 import { DetailsSync } from "./details-sync.js";
-// DuelSight CJK fork: the popup's Card picture language (Simplified Chinese / Japanese pictures).
-import { ART_LANGUAGE_KEY, parseArtLanguage, readArtLanguage, withArtLanguage } from "../shared/art-language.js";
+// DuelSight CJK fork: Simplified Chinese / Japanese card details and pictures, following the card
+// language (shared/cjk-details.ts, shared/art-language.ts).
+import { artLanguageFor, withArtLanguage } from "../shared/art-language.js";
+import { CJK_INDEX_KEY, readCjkDetails, withCjkDetails } from "../shared/cjk-details.js";
 import { fitPanelText, measurePanel } from "./panel-dom.js";
 import { SETTINGS_URL } from "../constants.js";
 import type { CardTable } from "./card-data.js";
@@ -51,6 +53,7 @@ void (async () => {
   const parentOrigin = location.ancestorOrigins?.[0] ?? null;
   const factsChannel = new BroadcastChannel(FACTS_CHANNEL);
   const settingsCore = createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local);
+  const languages = (): readonly string[] => (navigator.languages?.length ? navigator.languages : [navigator.language]);
   const [cards, effective, originals] = await Promise.all([fetchJson("data/cards.json"), settingsCore.read(), fetchJson("data/art-originals.json").catch(() => null)]);
   const controller = new TooltipController({
     elements: {
@@ -88,8 +91,6 @@ void (async () => {
         }
       : {}),
   });
-  let artLanguage = await readArtLanguage(chrome.storage.local).catch(() => "en" as const);
-  controller.setSettings(withArtLanguage(effective.settings, artLanguage));
   // Facts of a remote release's cards come from a compute frame over this channel, never through
   // the page (the page can post `card` messages to this frame, not here).
   factsChannel.onmessage = (event: MessageEvent) => {
@@ -107,14 +108,23 @@ void (async () => {
       setDetailsOn: (on) => controller.setDetailsOn(on),
       load: (url, sha256) => loadDetails(url, sha256, { caches, fetch: (...args) => fetch(...args), sha256: sha256Hex }),
       forget: () => void forgetDetails(caches),
-      languages: () => (navigator.languages?.length ? navigator.languages : [navigator.language]),
+      languages,
       settingsUrl: SETTINGS_URL,
     },
     await readDetailsOn(chrome.storage.local).catch(() => true),
     await readCardLanguage(chrome.storage.local).catch(() => "auto"),
   );
-  const syncDetails = (settings: Settings): void => details.sync(settings);
-  let settingsNow = effective.settings;
+  // DuelSight CJK fork: the settings file's settings with the Chinese and Japanese details files
+  // added (cjk-details.ts); the pictures follow the card language in effect (art-language.ts).
+  let settingsFile: Settings = effective.settings;
+  let cjk = await readCjkDetails(chrome.storage.local).catch(() => ({}));
+  let settingsNow = withCjkDetails(settingsFile, cjk);
+  const applyPictures = (): void => controller.setSettings(withArtLanguage(settingsNow, artLanguageFor(settingsNow, languages(), details.cardLanguage)));
+  const syncDetails = (settings: Settings): void => {
+    applyPictures();
+    details.sync(settings);
+  };
+  applyPictures();
   post = connectTooltipFrame({ win: window, framed, parentOrigin, dev: __DEV__ }, controller);
   if (!post) return;
   const send = post;
@@ -122,18 +132,23 @@ void (async () => {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && LAST_GOOD_KEY in changes) {
       void settingsCore.read().then((e) => {
-        controller.setSettings(withArtLanguage(e.settings, artLanguage));
-        settingsNow = e.settings;
+        settingsFile = e.settings;
+        settingsNow = withCjkDetails(settingsFile, cjk);
         syncDetails(settingsNow);
       });
+    }
+    if (area === "local" && CJK_INDEX_KEY in changes) {
+      void readCjkDetails(chrome.storage.local)
+        .catch(() => ({}))
+        .then((next) => {
+          cjk = next;
+          settingsNow = withCjkDetails(settingsFile, cjk);
+          syncDetails(settingsNow);
+        });
     }
     if (area === "local" && DETAILS_KEY in changes) {
       details.detailsOn = changes[DETAILS_KEY]?.newValue !== false;
       syncDetails(settingsNow);
-    }
-    if (area === "local" && ART_LANGUAGE_KEY in changes) {
-      artLanguage = parseArtLanguage(changes[ART_LANGUAGE_KEY]?.newValue);
-      controller.setSettings(withArtLanguage(settingsNow, artLanguage));
     }
     if (area === "local" && CARD_LANGUAGE_KEY in changes) {
       details.cardLanguage = parseCardLanguage(changes[CARD_LANGUAGE_KEY]?.newValue);

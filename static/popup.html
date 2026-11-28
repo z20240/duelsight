@@ -37,13 +37,8 @@
   <div class="picker needs-hovers">
     <label for="card-language" class="label">Card language</label>
     <select id="card-language" class="select" aria-describedby="card-language-hint" aria-busy="true" disabled></select>
-    <p id="card-language-hint" class="hint">Card names and text. Automatic follows your browser's language.</p>
-  </div>
-  <!-- DuelSight CJK fork: the Card picture menu (src/popup/art-language-control.ts). -->
-  <div class="picker needs-hovers">
-    <label for="art-language" class="label">Card picture</label>
-    <select id="art-language" class="select" aria-describedby="art-language-hint" aria-busy="true" disabled></select>
-    <p id="art-language-hint" class="hint">中文/日文卡圖來自玩家社群圖庫 (ygocdb)，找不到時顯示英文卡圖。</p>
+    <!-- DuelSight CJK fork: 简体中文 and 日本語 also change the card pictures. -->
+    <p id="card-language-hint" class="hint">Card names and text. Automatic follows your browser's language. 简体中文/日本語 also show Chinese/Japanese card pictures (ygocdb / MyCard community data; English when missing).</p>
   </div>
   <div class="dial needs-hovers">
     <div class="row">
