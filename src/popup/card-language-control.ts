@@ -12,7 +12,7 @@
 import { AUTOMATIC, CARD_LANGUAGE_KEY, readCardLanguage } from "../shared/card-language.js";
 import { detailsLanguage } from "../details/language.js";
 // DuelSight CJK fork: the settings with the Chinese and Japanese details files added.
-import { readEffectiveSettings } from "../shared/cjk-details.js";
+import { readEffectiveSettings } from "../shared/cjk-settings.js";
 
 interface Area {
   get(keys: string | string[] | null): Promise<Record<string, unknown>>;

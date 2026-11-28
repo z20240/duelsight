@@ -7,7 +7,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { initPopup } from "../src/popup/view.js";
 import { detailsUrl, type Settings } from "../src/settings/schema.js";
 import { IMAGE_HOSTS } from "../src/constants.js";
-import { CJK_INDEX_KEY, CJK_INDEX_URL, CJK_REFRESH_MS, CJK_RETRY_MS, parseCjkIndex, readEffectiveSettings, refreshCjkIndex, withCjkDetails } from "../src/shared/cjk-details.js";
+import { CJK_INDEX_KEY, CJK_INDEX_URL, CJK_REFRESH_MS, CJK_RETRY_MS, parseCjkIndex, refreshCjkIndex, withCjkDetails } from "../src/shared/cjk-details.js";
+import { readEffectiveSettings } from "../src/shared/cjk-settings.js";
 import { DetailsSync } from "../src/tooltip/details-sync.js";
 import { memoryStorage } from "./helpers/memory-storage.js";
 

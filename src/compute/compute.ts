@@ -30,7 +30,7 @@ import { createPrefetcher } from "./prefetch.js";
 // DuelSight CJK fork: pictures fetched ahead follow the card language in effect.
 import { artLanguageFor, withArtLanguage } from "../shared/art-language.js";
 import { CARD_LANGUAGE_KEY, readCardLanguage } from "../shared/card-language.js";
-import { CJK_INDEX_KEY, readEffectiveSettings } from "../shared/cjk-details.js";
+import { CJK_INDEX_KEY, readCjkDetails, withCjkDetails } from "../shared/cjk-details.js";
 import type { CardRef } from "../settings/templates.js";
 import type { CardTable } from "../tooltip/card-data.js";
 
@@ -86,7 +86,8 @@ void (async () => {
   let originals: Promise<Record<string, string>> | null = null;
   const prefetcher = createPrefetcher({
     settings: async () => {
-      const settings = await readEffectiveSettings(chrome.storage.local);
+      const [{ settings: file }, cjk] = await Promise.all([createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local).read(), readCjkDetails(chrome.storage.local).catch(() => ({}))]);
+      const settings = withCjkDetails(file, cjk);
       const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
       return withArtLanguage(settings, artLanguageFor(settings, languages, await readCardLanguage(chrome.storage.local).catch(() => "auto")));
     },

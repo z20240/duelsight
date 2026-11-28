@@ -10,15 +10,16 @@
 // The background fetches the index (at most once an hour, and again a few minutes after a
 // failure) and keeps the last good one in storage. Everything that reads the settings for the card
 // details (the tooltip, the popup's card language menu, the pictures fetched ahead) reads them
-// through `readEffectiveSettings`, which adds the index's languages to the settings file's own
+// through `withCjkDetails` (the popup: `readEffectiveSettings`, cjk-settings.ts), which adds the index's languages to the settings file's own
 // (`localDetails`), with their absolute address (`url`). From there upstream's code does the rest:
 // the popup lists the languages, the tooltip loads, checks and caches the file and shows its names,
 // type lines, texts and labels. They are offered only while the settings file names DuelSight's
 // English details file (without it the maintainer has taken the details down).
 
-import { createSettingsCore } from "../../vendor/cardvision-browser/host-settings.js";
+// No settings core here: the compute frame bundles its own (host-compute.js), and a second copy in
+// one bundle is refused by the build's realm check (scripts/realm.mjs).
 import type { DetailsSource, Settings } from "../settings/schema.js";
-import { SETTINGS_SCHEMA, type KeyValueStorage } from "../settings/store.js";
+import type { KeyValueStorage } from "../settings/store.js";
 
 export const CJK_INDEX_URL = "https://z20240.github.io/duelsight/cjk/index.json";
 export const CJK_INDEX_KEY = "cjk.index";
@@ -67,12 +68,6 @@ export async function readCjkDetails(storage: Pick<KeyValueStorage, "get">): Pro
 export function withCjkDetails(settings: Settings, cjk: Readonly<Record<string, DetailsSource>>): Settings {
   if (!settings.details || Object.keys(cjk).length === 0) return settings;
   return { ...settings, localDetails: { ...settings.localDetails, ...cjk } };
-}
-
-/** The settings in effect (the host's settings core) with the index's languages added. */
-export async function readEffectiveSettings(storage: KeyValueStorage): Promise<Settings> {
-  const [{ settings }, cjk] = await Promise.all([createSettingsCore(SETTINGS_SCHEMA, storage).read(), readCjkDetails(storage).catch(() => ({}))]);
-  return withCjkDetails(settings, cjk);
 }
 
 /** Fetch the index when it is due, and keep it when it can be read. Never throws. */
