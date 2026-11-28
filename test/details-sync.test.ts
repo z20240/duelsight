@@ -167,7 +167,36 @@ describe("details sync", () => {
     sync.cardLanguage = "auto";
     sync.sync(settings());
     expect(loads).toHaveLength(2);
-    expect(shown).toEqual([table("fr"), table("en")]);
+    // DuelSight CJK fork: the French panel is taken away while the English file loads.
+    expect(shown).toEqual([table("fr"), null, table("en")]);
+  });
+
+  // DuelSight CJK fork: a picture in the new language never sits beside text in the old one.
+  it("takes another language's panel away at once while the new language's file loads", async () => {
+    languages = ["en-US"];
+    const sync = build(true, "fr");
+    sync.sync(settings());
+    loads[0]!.resolve(table("fr"));
+    await tick();
+    expect(shown).toEqual([table("fr")]);
+    sync.cardLanguage = "en";
+    sync.sync(settings());
+    expect(shown).toEqual([table("fr"), null]);
+    loads[1]!.resolve(table("en"));
+    await tick();
+    expect(shown).toEqual([table("fr"), null, table("en")]);
+  });
+
+  it("keeps the same language's panel while a newer file of it loads", async () => {
+    const sync = build();
+    sync.sync(settings());
+    loads[0]!.resolve(table("en"));
+    await tick();
+    sync.sync(settings({ details: EN_2 }));
+    expect(shown).toEqual([table("en")]);
+    loads[1]!.resolve(table("en-2"));
+    await tick();
+    expect(shown).toEqual([table("en"), table("en-2")]);
   });
 
   it("clears the panel and deletes the kept copy when the settings name no details file", async () => {

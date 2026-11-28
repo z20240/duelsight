@@ -35,6 +35,8 @@ export interface DetailsSyncDeps {
 export class DetailsSync {
   /** The file loaded or loading, as `${url}#${sha256}`; null when none is, or the last load failed. */
   private key: string | null = null;
+  /** DuelSight CJK fork: the language of the table on show; null when none is. */
+  private shownLang: string | null = null;
 
   constructor(
     private readonly deps: DetailsSyncDeps,
@@ -50,6 +52,7 @@ export class DetailsSync {
     const url = chosen ? detailsUrl(chosen.source, this.deps.settingsUrl) : null;
     if (!url || !chosen) {
       this.key = null;
+      this.shownLang = null;
       this.deps.setDetails(null);
       // No details file named any more: none is kept either.
       if (settings.details === null) this.deps.forget();
@@ -58,10 +61,19 @@ export class DetailsSync {
     const key = `${url}#${chosen.source.sha256}`;
     if (!this.detailsOn || key === this.key) return;
     this.key = key;
+    // DuelSight CJK fork: another language's table is taken away at once, so the picture (which
+    // follows the language at once) never sits beside text in the old language while this file
+    // loads. A newer file of the same language keeps the one on show until it is in.
+    if (this.shownLang !== null && this.shownLang !== chosen.lang) {
+      this.shownLang = null;
+      this.deps.setDetails(null);
+    }
+    const lang = chosen.lang;
     const settle = (table: DetailsTable | null): void => {
       if (this.key !== key) return;
       // A failed load is forgotten, so the next sync tries again.
       if (table === null) this.key = null;
+      this.shownLang = table === null ? null : lang;
       this.deps.setDetails(table);
     };
     void this.deps.load(url, chosen.source.sha256).then(settle, () => settle(null));
