@@ -11,7 +11,8 @@ export default {
   name: "DuelSight",
   /** The product's config file, and the settings address in it (the stand-in serves that host). */
   config: new URL("../../duelsight.config.json", import.meta.url),
-  settingsUrl: (config) => `${config.cdnBase}/config.json`,
+  // DuelSight CJK fork: this copy writes settingsUrl itself (no cdnBase).
+  settingsUrl: (config) => config.settingsUrl ?? `${config.cdnBase}/config.json`,
   /** The repository's root (--art must be outside it), and the dev build a run loads by default. */
   root: new URL("../../", import.meta.url),
   dist: new URL("../../dist", import.meta.url),

@@ -82,7 +82,9 @@ jobs:
       - name: web-ext lint on the Firefox zip
         run: |
           version=$(node -p 'require("./package.json").version')
-          unzip -q "duelsight-$version-firefox.zip" -d "$RUNNER_TEMP/firefox"
+          # DuelSight CJK fork: the zip is named after the config's packageName.
+          name=$(node -p 'require("./duelsight.config.json").packageName')
+          unzip -q "$name-$version-firefox.zip" -d "$RUNNER_TEMP/firefox"
           npx --yes "web-ext@$WEB_EXT_VERSION" lint --source-dir "$RUNNER_TEMP/firefox"
 
   hover-browser:
