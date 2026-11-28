@@ -12,10 +12,13 @@ import { removeRetired } from "../shared/retired.js";
 import { refreshCjkIndex } from "../shared/cjk-details.js";
 
 const settings = createSettingsCore(SETTINGS_SCHEMA, chrome.storage.local);
+/** False in a `--no-cjk-index` dev build (scripts/build.mjs): the index is never fetched. */
+declare const __CJK_INDEX__: boolean;
+
 const refresh = (force: boolean): Promise<unknown> =>
   Promise.all([
     settings.refresh({ fetch: (...args) => fetch(...args), now: () => Date.now(), force }).catch(() => undefined),
-    refreshCjkIndex({ fetch: (...args) => fetch(...args), storage: chrome.storage.local, now: () => Date.now(), force }),
+    __CJK_INDEX__ ? refreshCjkIndex({ fetch: (...args) => fetch(...args), storage: chrome.storage.local, now: () => Date.now(), force }) : undefined,
   ]);
 
 chrome.runtime.onInstalled.addListener(() => {

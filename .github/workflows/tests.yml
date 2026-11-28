@@ -102,8 +102,10 @@ jobs:
         run: node scripts/fetch-release.mjs --into "$RUNNER_TEMP/release-source" --github-env
       - name: Two dev builds (the second unloads after 6 idle seconds)
         run: |
-          npm run build -- --dev --release "$RELEASE_DIR" --out dist
-          npm run build -- --dev --release "$RELEASE_DIR" --idle-unload-ms 6000 --out dist-idle
+          # DuelSight CJK fork: --no-cjk-index, as the harness's network check allows the settings
+          # host alone and this fork also fetches its Chinese/Japanese details index.
+          npm run build -- --dev --no-cjk-index --release "$RELEASE_DIR" --out dist
+          npm run build -- --dev --no-cjk-index --release "$RELEASE_DIR" --idle-unload-ms 6000 --out dist-idle
       - name: Install ffmpeg
         timeout-minutes: 5
         env:
